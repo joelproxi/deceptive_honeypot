@@ -1,0 +1,79 @@
+version: '3.8'
+
+services:
+  # Backend service (FastAPI)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: deceptive-honeypot-backend
+    ports:
+      - "8000:8000"
+    environment:
+      # OpenAI Configuration
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      
+      # LLM Configuration
+      - USE_LOCAL_LLM=true
+      - LLM_MODEL=qwen2.5:0.5b
+      - OLLAMA_BASE_URL=http://ollama:11434
+      
+      # Python environment
+      - PYTHONUNBUFFERED=1
+      - UVLOOP_ENABLED=1
+    volumes:
+      # Mount code for development (comment out for production)
+      - ./backend:/app
+    restart: unless-stopped
+    networks:
+      - honeypot-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8000/')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # Frontend service (React)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: deceptive-honeypot-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      # Backend API URL (accessible from browser)
+      - VITE_API_URL=http://localhost:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - honeypot-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # Local LLM Service (Ollama)
+  ollama:
+    image: ollama/ollama:latest
+    container_name: deceptive-honeypot-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    restart: unless-stopped
+    networks:
+      - honeypot-network
+
+networks:
+  honeypot-network:
+    driver: bridge
+
+volumes:
+  backend-data:
+  ollama-data:

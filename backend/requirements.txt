@@ -1,0 +1,15 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.6
+python-multipart==0.0.20
+uvloop==0.21.0
+
+# AI / LangGraph dependencies (compatible versions)
+langgraph==0.2.45
+langchain==0.3.13
+langchain-openai==0.2.14
+langchain-community==0.3.13
+langchain-core==0.3.28
+
+# For health checks in Docker
+requests==2.32.3
